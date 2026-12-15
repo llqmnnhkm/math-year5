@@ -24,9 +24,15 @@ Each subtopic has:
 
 Each topic has a **Kuiz / Quiz**: 10 questions from all its subtopics. The teacher reveals each answer and marks whether the class got it right; the score and an answer list come at the end.
 
-## Prasekolah (6 tahun) mode
+## 6 tahun mode
 
-Switch at the top of the home page. Six topics follow KSPK Matematik Awal (5+): Pranombor, Konsep Nombor (1 to 20, sifar, puluh hingga 100), Operasi Nombor (tambah dan tolak dalam lingkungan 18), Nilai Wang, Masa dan Waktu, Bentuk dan Ruang.
+Switch at the top of the home page. It has two shelves.
+
+**Prasekolah.** Six topics follow KSPK Matematik Awal (5+): Pranombor, Konsep Nombor (1 to 20, sifar, puluh hingga 100), Operasi Nombor (tambah dan tolak dalam lingkungan 18), Nilai Wang, Masa dan Waktu, Bentuk dan Ruang.
+
+**Tahun 1.** Seven topics follow the Dokumen Kurikulum Matematik Tahun 1 of Kurikulum Persekolahan 2027 (KP2027), which replaces KSSR for Year 1 from 2027: Nombor Bulat hingga 100 (naming, comparing, order, first to tenth, number bonds), Operasi Asas (tambah dan tolak dalam lingkungan 30, with puluh and sa columns), Wang (RM1, RM5, RM10 and 5 to 50 sen: value, exchange, compare), Ruang (2D shapes, features, patterns, shapes inside pictures), Masa (the hour, order of the day, calendar), Ukuran Panjang (non-standard units, centimetres), Pengurusan Data (pictographs, key of 1 or 10).
+
+Both shelves work the same way:
 
 - Every question is a picture with 2 to 4 big answers to tap, for a tablet or the big screen.
 - The question is read aloud (speaker button or Space). Malay uses a Malay or Indonesian voice if the device has one.

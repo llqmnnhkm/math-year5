@@ -1,4 +1,4 @@
-import { TOPICS, PRE_TOPICS, topic, subtopic, topicOf, make } from './topics/index.js';
+import { TOPICS, PRE_TOPICS, Y1_TOPICS, topic, subtopic, topicOf, make } from './topics/index.js';
 import { newSeed, rng } from './core.js';
 import { UI } from './i18n.js';
 
@@ -69,6 +69,7 @@ function icon(n) {
 const num = tp => tp.num ?? tp.id;
 const label = sub => sub.label ?? sub.id;
 const isPre = x => String(x.id).startsWith('P');
+const topicName = tp => (tp.level === 'y1' ? `${t().y1} ${t().topic} ${num(tp)}` : `${t().topic} ${num(tp)}`);
 function home() {
   S.view = { name: 'home' };
   const pre = S.mode === 'pre', list = pre ? PRE_TOPICS : TOPICS;
@@ -82,7 +83,15 @@ function home() {
         <h1>${pre ? t().preTitle : t().app}</h1>
         <p class="lead">${pre ? t().preSub : t().sub}</p>
       </div>
-      <div class="shelf">${list.map(tp => `
+      ${pre ? `
+      <section class="level"><h2>${t().levelPre}</h2><p>${t().levelPreSub}</p>${shelf(PRE_TOPICS)}</section>
+      <section class="level"><h2>${t().levelY1}</h2><p>${t().levelY1Sub}</p>${shelf(Y1_TOPICS)}</section>` : shelf(list)}
+    </main>`;
+  bindHeader();
+  document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { S.mode = b.dataset.mode; store.set('mode', S.mode); home(); });
+}
+function shelf(list) {
+  return `<div class="shelf">${list.map(tp => `
         <a class="book" href="#/t/${tp.id}" style="--c:${tp.color}">
           <span class="spine" aria-hidden="true"></span>
           <span class="label">
@@ -92,10 +101,7 @@ function home() {
             ${best(tp.id) != null ? `<span class="best">${t().best} ${best(tp.id)}/10</span>` : ''}
           </span>
         </a>`).join('')}
-      </div>
-    </main>`;
-  bindHeader();
-  document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { S.mode = b.dataset.mode; store.set('mode', S.mode); home(); });
+      </div>`;
 }
 const best = id => store.get(`best${id}`, null);
 
@@ -105,12 +111,12 @@ function topicView(id) {
   if (!tp) return home();
   S.view = { name: 'topic', id };
   if (isPre(tp) !== (S.mode === 'pre')) { S.mode = isPre(tp) ? 'pre' : 'y5'; store.set('mode', S.mode); }
-  $('#app').innerHTML = `${header(`<span>${t().topic} ${num(tp)}</span>`)}
+  $('#app').innerHTML = `${header(`<span>${topicName(tp)}</span>`)}
     <main class="topic" style="--c:${tp.color}">
       <div class="cover">
         <span class="spine" aria-hidden="true"></span>
         <div class="label wide">
-          <span class="label-top"><span>${isPre(tp) ? t().modePre : t().topic}</span><b>${num(tp)}</b></span>
+          <span class="label-top"><span>${tp.level === 'y1' ? t().levelY1 : isPre(tp) ? t().levelPre : t().topic}</span><b>${num(tp)}</b></span>
           <h1>${name(tp.title)}</h1>
         </div>
       </div>
@@ -150,7 +156,7 @@ function questionBlock(q, shown, label) {
 }
 const crumbsFor = sub => {
   const tp = topicOf(sub);
-  return `<a href="#/t/${tp.id}">${t().topic} ${num(tp)}</a><span>›</span><span>${label(sub)}</span>`;
+  return `<a href="#/t/${tp.id}">${topicName(tp)}</a><span>›</span><span>${label(sub)}</span>`;
 };
 
 /* ---------- Prasekolah: a picture question with big answers to tap ---------- */
@@ -324,7 +330,7 @@ function quizView(id, restart = false) {
   if (v.i >= v.list.length) return quizEnd(tp);
   const item = v.list[v.i], sub = subtopic(item.sub), q = make(sub, item.seed, S.L);
   if (isPre(tp)) return preQuiz(tp, v, sub, q);
-  $('#app').innerHTML = `${header(`<a href="#/t/${tp.id}">${t().topic} ${num(tp)}</a><span>›</span><span>${t().quiz}</span>`)}
+  $('#app').innerHTML = `${header(`<a href="#/t/${tp.id}">${topicName(tp)}</a><span>›</span><span>${t().quiz}</span>`)}
     <main class="quiz" style="--c:${tp.color}">
       <div class="progress">${v.list.map((_, k) => `<i class="${k < v.i ? (v.marks[k] ? 'ok' : 'no') : k === v.i ? 'now' : ''}"></i>`).join('')}</div>
       ${questionBlock(q, v.revealed ? q.steps.length + 1 : 0, `${t().question} ${v.i + 1} / ${v.list.length}, ${label(sub)} ${name(sub.title)}`)}
@@ -354,7 +360,7 @@ function quizView(id, restart = false) {
 function preQuiz(tp, v, sub, q) {
   v.st = v.st && v.st.key === v.i + 1 ? v.st : { tried: [], key: v.i + 1 };
   const answered = v.marks[v.i] != null;
-  $('#app').innerHTML = `${header(`<a href="#/t/${tp.id}">${t().topic} ${num(tp)}</a><span>›</span><span>${t().quiz}</span>`)}
+  $('#app').innerHTML = `${header(`<a href="#/t/${tp.id}">${topicName(tp)}</a><span>›</span><span>${t().quiz}</span>`)}
     <main class="quiz pre" style="--c:${tp.color}">
       <div class="progress">${v.list.map((_, k) => `<i class="${k < v.i || (k === v.i && answered) ? (v.marks[k] ? 'ok' : 'no') : k === v.i ? 'now' : ''}"></i>`).join('')}</div>
       ${choiceBlock(q, v.st)}
@@ -380,7 +386,7 @@ function quizEnd(tp) {
   const v = S.view, score = v.marks.filter(Boolean).length;
   if (!v.saved) { v.saved = true; if (score > (best(tp.id) ?? -1)) store.set(`best${tp.id}`, score); }
   const msg = score >= 8 ? t().great : score >= 5 ? t().good : t().tryAgain;
-  $('#app').innerHTML = `${header(`<a href="#/t/${tp.id}">${t().topic} ${num(tp)}</a><span>›</span><span>${t().quiz}</span>`)}
+  $('#app').innerHTML = `${header(`<a href="#/t/${tp.id}">${topicName(tp)}</a><span>›</span><span>${t().quiz}</span>`)}
     <main class="quiz end ${isPre(tp) ? 'pre' : ''}" style="--c:${tp.color}">
       <div class="score">
         <div class="mark" aria-label="${t().score} ${score} / ${v.list.length}"><b>${score}</b><span>/${v.list.length}</span></div>

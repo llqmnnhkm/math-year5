@@ -443,3 +443,6 @@ export const PRE_TOPICS = [
     ],
   },
 ];
+
+// Shared with the Tahun 1 (KP2027) topics.
+export { numOpt, wordOpt, nums, DAYS, MONTHS, COINS, moneyPic, moneyName };
