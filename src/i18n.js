@@ -39,6 +39,8 @@ export const UI = {
     good: 'Bagus! Ulang kaji soalan yang salah.',
     tryAgain: 'Ulang kaji nota dan cuba lagi.',
     time: 'Masa',
+    update: '<b>Versi baharu sedia.</b> Ketik untuk muat semula. Markah terbaik kekal.',
+    updating: '<b>Sedang dikemas kini…</b>',
   },
   en: {
     app: 'Year 5 Mathematics',
@@ -79,5 +81,7 @@ export const UI = {
     good: 'Good! Go over the questions you got wrong.',
     tryAgain: 'Go over the notes and try again.',
     time: 'Time',
+    update: '<b>Update ready.</b> Tap to reload. Best scores stay.',
+    updating: '<b>Updating…</b>',
   },
 };

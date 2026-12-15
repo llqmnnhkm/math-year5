@@ -249,6 +249,7 @@ function quizView(id, restart = false) {
 let timer = 0;
 function quizEnd(tp) {
   clearInterval(timer);
+  queueMicrotask(refreshBanner);
   const v = S.view, score = v.marks.filter(Boolean).length;
   if (!v.saved) { v.saved = true; if (score > (best(tp.id) ?? -1)) store.set(`best${tp.id}`, score); }
   const msg = score >= 8 ? t().great : score >= 5 ? t().good : t().tryAgain;
@@ -276,6 +277,7 @@ document.addEventListener('keydown', e => { if (keys && !e.ctrlKey && !e.metaKey
 
 function route() {
   keys = null;
+  queueMicrotask(() => typeof refreshBanner === 'function' && refreshBanner());
   clearInterval(timer);
   document.documentElement.lang = S.L;
   document.title = t().app;
@@ -292,4 +294,48 @@ window.addEventListener('hashchange', () => { S.view = null; route(); });
 applySize();
 route();
 
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+/* ---------- Updates ---------- */
+// A new version downloads in the background. The banner waits for a tap, and stays hidden
+// during a quiz so a reload never wipes the class's marks.
+let waitingWorker = null;
+const banner = document.createElement('button');
+banner.type = 'button';
+banner.className = 'update-banner';
+banner.hidden = true;
+banner.onclick = () => {
+  if (!waitingWorker) return;
+  banner.disabled = true;
+  banner.innerHTML = t().updating;
+  waitingWorker.postMessage('SKIP_WAITING');
+};
+document.body.prepend(banner);
+function refreshBanner() {
+  if (!banner.disabled) banner.innerHTML = t().update;
+  banner.hidden = !waitingWorker || (S.view?.name === 'quiz' && S.view.i < S.view.list.length);
+}
+function watchForUpdates(reg) {
+  const found = w => {
+    if (!w) return;
+    const ready = () => {
+      // Only an update if a version is already running (not the very first install).
+      if (w.state === 'installed' && navigator.serviceWorker.controller) { waitingWorker = w; refreshBanner(); }
+    };
+    ready();
+    w.addEventListener('statechange', ready);
+  };
+  found(reg.waiting);
+  reg.addEventListener('updatefound', () => found(reg.installing));
+  const check = () => reg.update().catch(() => {});
+  // A class laptop may keep the app open for hours, so check when it comes back into view and every 30 minutes.
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+  setInterval(check, 30 * 60 * 1000);
+}
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (reloading || !waitingWorker) return;
+    reloading = true;
+    location.reload();
+  });
+  navigator.serviceWorker.register('sw.js').then(watchForUpdates).catch(() => {});
+}
