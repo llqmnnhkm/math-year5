@@ -1,0 +1,9 @@
+{
+  "name": "Matematik Tahun 5",
+  "short_name": "Matematik 5",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f6f7fb",
+  "theme_color": "#5b6cf9",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

@@ -1,0 +1,11 @@
+// Offline support: the app keeps working in class even without internet.
+const VERSION = 'my5-v1';
+const FILES = ['./', 'index.html', 'styles.css', 'icon.svg', 'manifest.webmanifest', 'src/app.js', 'src/core.js', 'src/i18n.js',
+  'src/topics/index.js', 'src/topics/t1.js', 'src/topics/t2.js', 'src/topics/t3.js', 'src/topics/t4.js', 'src/topics/t5.js', 'src/topics/t6.js', 'src/topics/t7.js', 'src/topics/t8.js'];
+self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES))); self.skipWaiting(); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k))))); self.clients.claim(); });
+// Network first, so a new version shows straight away; the cache is used when offline.
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(fetch(e.request).then(res => { const copy = res.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); return res; }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+});

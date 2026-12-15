@@ -1,0 +1,74 @@
+// Checks every subtopic: questions build in both languages, the same seed gives the same numbers,
+// nothing prints "undefined" or "NaN", and plain calculations are worked out again here to check the answer.
+import assert from 'node:assert/strict';
+import { TOPICS, make } from '../src/topics/index.js';
+import { words } from '../src/core.js';
+
+const text = h => h.replace(/<span class="fr"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '($1/$2)').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+const num = s => Number(String(s).replace(/[\s,]/g, '').replace('−', '-'));
+const digits = s => (text(s).match(/\d/g) || []).join('');
+const evalExpr = s => Function(`return ${s.replace(/(\d) (?=\d{3}\b)/g, '$1').replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-')}`)();
+
+let checked = 0;
+const N = 400;
+for (const tp of TOPICS) {
+  assert.ok(tp.title.ms && tp.title.en && tp.subtopics.length >= 3, `topic ${tp.id}`);
+  for (const sub of tp.subtopics) {
+    assert.ok(sub.notes.ms.length && sub.notes.ms.length === sub.notes.en.length, `${sub.id} notes in both languages`);
+    for (let seed = 1; seed <= N; seed++) {
+      const ms = make(sub, seed, 'ms'), en = make(sub, seed, 'en');
+      for (const [L, q] of [['ms', ms], ['en', en]]) {
+        const all = [q.q, ...(q.steps || []), q.ans, q.visual || ''].join(' ');
+        assert.ok(!/undefined|NaN|\[object|Infinity/.test(all), `${sub.id} seed ${seed} ${L}: ${text(all).slice(0, 200)}`);
+        assert.ok(text(q.ans).length > 0, `${sub.id} has an answer`);
+        assert.ok(Array.isArray(q.steps) && q.steps.length >= 1, `${sub.id} has working`);
+      }
+      assert.equal(digits(ms.ans), digits(en.ans), `${sub.id} seed ${seed}: the same numbers in both languages`);
+      const Q = text(en.q), A = text(en.ans);
+      let m;
+      // Plain calculations: work them out again.
+      if ((m = Q.match(/^Work out: ([\d ]+(?:\.\d+)? [+−×÷] [\d ]+(?:\.\d+)?(?: [+−×÷] [\d ]+(?:\.\d+)?)*|\(?[\d ()+−×÷.]+)$/)) && !Q.includes('RM') && !/\(\d+\/\d+\)/.test(Q)) {
+        const got = A.includes('remainder') ? null : num(A);
+        if (got != null) { assert.ok(Math.abs(evalExpr(m[1]) - got) < 1e-9, `${sub.id}: ${Q} = ${A}`); checked++; }
+      }
+      if ((m = Q.match(/^Work out: RM([\d .]+) ([+−×÷]) (?:RM)?([\d .]+)$/))) {
+        const a = num(m[1]), c = num(m[3]), got = num(A.replace('RM', ''));
+        const want = { '+': a + c, '−': a - c, '×': a * c, '÷': a / c }[m[2]];
+        assert.ok(Math.abs(want - got) < 0.005, `${sub.id}: ${Q} = ${A}`); checked++;
+      }
+      if ((m = Q.match(/^Round ([\d ]+) to the nearest (ten|hundred|thousand|ten thousand|hundred thousand)\.$/))) {
+        const p = { ten: 10, hundred: 100, thousand: 1000, 'ten thousand': 10000, 'hundred thousand': 100000 }[m[2]];
+        assert.equal(num(A), Math.round(num(m[1]) / p) * p, `${sub.id}: ${Q}`); checked++;
+      }
+      if ((m = Q.match(/^Write this number in words: ([\d ]+)$/))) { assert.equal(A, words(num(m[1]), 'en')); checked++; }
+      if ((m = Q.match(/^Find the (mode|median|mean|range) of the data\.$/))) {
+        const xs = text(en.q).replace(/^[^:]+:/, '').match(/\d+/g).map(Number);
+        const s = [...xs].sort((a, b) => a - b), k = s.length;
+        const want = {
+          range: s[k - 1] - s[0],
+          mean: xs.reduce((a, b) => a + b, 0) / k,
+          median: k % 2 ? s[(k - 1) / 2] : (s[k / 2 - 1] + s[k / 2]) / 2,
+          mode: (() => { const c = {}; xs.forEach(x => { c[x] = (c[x] || 0) + 1; }); const top = Math.max(...Object.values(c)); const ms = Object.keys(c).filter(x => c[x] === top); assert.equal(ms.length, 1, 'one mode'); return Number(ms[0]); })(),
+        }[m[1]];
+        assert.equal(num(A), want, `${sub.id}: ${Q} ${xs}`); checked++;
+      }
+      if ((m = Q.match(/^([\d .]+) (km|m|cm|mm|kg|g|ℓ|mℓ) = \? (km|m|cm|mm|kg|g|ℓ|mℓ)$/))) {
+        const K = { 'km-m': 1000, 'm-cm': 100, 'cm-mm': 10, 'kg-g': 1000, 'ℓ-mℓ': 1000 };
+        const k = K[`${m[2]}-${m[3]}`] || 1 / K[`${m[3]}-${m[2]}`];
+        assert.ok(Math.abs(num(m[1]) * k - num(A.split(' ').slice(0, -1).join(''))) < 1e-6, `${sub.id}: ${Q} = ${A}`); checked++;
+      }
+      if ((m = Q.match(/^State the coordinates of point (\w)\.$/))) {
+        const pt = en.visual.match(new RegExp(`${m[1]} at \\((\\d+), (\\d+)\\)`));
+        assert.equal(A, `(${pt[1]}, ${pt[2]})`); checked++;
+      }
+    }
+  }
+}
+// Number words, spot checks
+assert.equal(words(604020, 'ms'), 'enam ratus empat ribu dua puluh');
+assert.equal(words(111111, 'ms'), 'seratus sebelas ribu seratus sebelas');
+assert.equal(words(1000, 'ms'), 'seribu');
+assert.equal(words(604020, 'en'), 'six hundred and four thousand and twenty');
+assert.equal(words(250315, 'en'), 'two hundred and fifty thousand three hundred and fifteen');
+assert.equal(words(1000000, 'ms'), 'satu juta');
+console.log(`topic tests passed (${TOPICS.reduce((a, t) => a + t.subtopics.length, 0)} subtopics, ${checked} answers worked out again)`);
