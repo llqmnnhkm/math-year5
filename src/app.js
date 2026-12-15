@@ -1,4 +1,4 @@
-import { TOPICS, topic, subtopic, make } from './topics/index.js';
+import { TOPICS, PRE_TOPICS, topic, subtopic, topicOf, make } from './topics/index.js';
 import { newSeed, rng } from './core.js';
 import { UI } from './i18n.js';
 
@@ -15,6 +15,7 @@ const store = {
 const S = {
   L: store.get('lang', 'ms'),
   size: store.get('size', 1),
+  mode: store.get('mode', 'y5'), // 'y5' (Tahun 5, KSSR) or 'pre' (Prasekolah 6 tahun, KSPK)
   view: null, // current screen state, re-rendered when the language changes
 };
 const t = () => UI[S.L];
@@ -57,25 +58,35 @@ function icon(n) {
     x: '<path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
     next: '<path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
     eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3" fill="#fff"/>',
-    dice: '<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.6" fill="#fff"/><circle cx="16" cy="16" r="1.6" fill="#fff"/><circle cx="12" cy="12" r="1.6" fill="#fff"/>',
+    star: '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/>',
+    sound: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    dice: '<rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.5" cy="8.5" r="1.7"/><circle cx="15.5" cy="15.5" r="1.7"/><circle cx="12" cy="12" r="1.7"/>',
   };
   return `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">${P[n]}</svg>`;
 }
 
 /* ---------- Home ---------- */
+const num = tp => tp.num ?? tp.id;
+const label = sub => sub.label ?? sub.id;
+const isPre = x => String(x.id).startsWith('P');
 function home() {
   S.view = { name: 'home' };
+  const pre = S.mode === 'pre', list = pre ? PRE_TOPICS : TOPICS;
   $('#app').innerHTML = `${header()}
-    <main class="home">
-      <div class="intro">
-        <h1>${t().app}</h1>
-        <p class="lead">${t().sub}</p>
+    <main class="home ${pre ? 'is-pre' : ''}">
+      <div class="modes" role="tablist" aria-label="${t().modeLabel}">
+        <button role="tab" data-mode="y5" aria-selected="${!pre}">${t().modeY5}</button>
+        <button role="tab" data-mode="pre" aria-selected="${pre}">${t().modePre}</button>
       </div>
-      <div class="shelf">${TOPICS.map(tp => `
+      <div class="intro">
+        <h1>${pre ? t().preTitle : t().app}</h1>
+        <p class="lead">${pre ? t().preSub : t().sub}</p>
+      </div>
+      <div class="shelf">${list.map(tp => `
         <a class="book" href="#/t/${tp.id}" style="--c:${tp.color}">
           <span class="spine" aria-hidden="true"></span>
           <span class="label">
-            <span class="label-top"><span>${t().topic}</span><b>${tp.id}</b></span>
+            <span class="label-top"><span>${t().topic}</span><b>${num(tp)}</b></span>
             <span class="tt">${name(tp.title)}</span>
             <span class="meta">${t().subtopics(tp.subtopics.length)}</span>
             ${best(tp.id) != null ? `<span class="best">${t().best} ${best(tp.id)}/10</span>` : ''}
@@ -84,6 +95,7 @@ function home() {
       </div>
     </main>`;
   bindHeader();
+  document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { S.mode = b.dataset.mode; store.set('mode', S.mode); home(); });
 }
 const best = id => store.get(`best${id}`, null);
 
@@ -92,28 +104,29 @@ function topicView(id) {
   const tp = topic(id);
   if (!tp) return home();
   S.view = { name: 'topic', id };
-  $('#app').innerHTML = `${header(`<span>${t().topic} ${tp.id}</span>`)}
+  if (isPre(tp) !== (S.mode === 'pre')) { S.mode = isPre(tp) ? 'pre' : 'y5'; store.set('mode', S.mode); }
+  $('#app').innerHTML = `${header(`<span>${t().topic} ${num(tp)}</span>`)}
     <main class="topic" style="--c:${tp.color}">
       <div class="cover">
         <span class="spine" aria-hidden="true"></span>
         <div class="label wide">
-          <span class="label-top"><span>${t().topic}</span><b>${tp.id}</b></span>
+          <span class="label-top"><span>${isPre(tp) ? t().modePre : t().topic}</span><b>${num(tp)}</b></span>
           <h1>${name(tp.title)}</h1>
         </div>
       </div>
       <ol class="lines">${tp.subtopics.map(s => `
         <li>
-          <span class="no">${s.id}</span>
+          <span class="no">${label(s)}</span>
           <span class="st">${name(s.title)}</span>
           <span class="go">
             <a class="btn soft" href="#/s/${s.id}/notes">${icon('book')}${t().notes}</a>
-            <a class="btn" href="#/s/${s.id}/practice">${icon('pencil')}${t().practice}</a>
+            <a class="btn" href="#/s/${s.id}/practice">${icon(isPre(tp) ? 'star' : 'pencil')}${isPre(tp) ? t().play : t().practice}</a>
           </span>
         </li>`).join('')}
       </ol>
       <a class="quiz-link" href="#/t/${tp.id}/quiz">
         <span class="qi">${icon('trophy')}</span>
-        <span class="qt"><b>${t().quizOf(tp.id)}</b><small>${t().quizInfo}</small></span>
+        <span class="qt"><b>${t().quizOf(num(tp))}</b><small>${isPre(tp) ? t().quizInfoPre : t().quizInfo}</small></span>
         ${best(tp.id) != null ? `<span class="qb">${t().best}<b>${best(tp.id)}/10</b></span>` : ''}
       </a>
     </main>`;
@@ -136,21 +149,84 @@ function questionBlock(q, shown, label) {
     </section>`;
 }
 const crumbsFor = sub => {
-  const tp = TOPICS.find(x => x.subtopics.includes(sub));
-  return `<a href="#/t/${tp.id}">${t().topic} ${tp.id}</a><span>›</span><span>${sub.id}</span>`;
+  const tp = topicOf(sub);
+  return `<a href="#/t/${tp.id}">${t().topic} ${num(tp)}</a><span>›</span><span>${label(sub)}</span>`;
 };
+
+/* ---------- Prasekolah: a picture question with big answers to tap ---------- */
+function choiceBlock(q, st, title) {
+  const done = st.solved || st.final;
+  return `<section class="page pre-page">
+      <div class="pre-q"><button class="say" id="say" aria-label="${t().listen}">${icon('sound')}</button><div class="qtext">${q.q}</div></div>
+      ${q.visual ? `<div class="visual">${q.visual}</div>` : ''}
+      <div class="choices n${q.choices.length}">${q.choices.map((c, i) => {
+    const right = String(c.value) === String(q.answer);
+    const cls = done && right ? 'right' : st.tried.includes(String(c.value)) ? 'wrong' : '';
+    return `<button class="choice ${cls}" data-v="${String(c.value).replace(/"/g, '&quot;')}" ${done ? 'disabled' : ''}><span class="key">${i + 1}</span>${c.html}</button>`;
+  }).join('')}</div>
+      ${st.solved ? `<p class="praise">${icon('star')}${t().praise[st.praise % t().praise.length]}</p>` : ''}
+      ${(st.tried.length || done) && q.steps?.length ? `<div class="pre-help"><ul>${q.steps.map(x => `<li>${x}</li>`).join('')}</ul></div>` : ''}
+    </section>`;
+}
+/** Read text aloud in the app's language. Malay falls back to an Indonesian voice, which reads Malay well. */
+function speak(text) {
+  try {
+    const synth = window.speechSynthesis;
+    if (!synth) return;
+    synth.cancel();
+    const u = new SpeechSynthesisUtterance(text.replace(/<[^>]+>/g, ''));
+    const voices = synth.getVoices();
+    const want = S.L === 'ms' ? ['ms', 'id'] : ['en'];
+    u.voice = voices.find(v => want.some(w => v.lang.toLowerCase().startsWith(w))) || null;
+    u.lang = S.L === 'ms' ? 'ms-MY' : 'en-GB';
+    u.rate = 0.9;
+    synth.speak(u);
+  } catch { /* no speech on this device */ }
+}
+/** A short happy or gentle sound. */
+function chime(good) {
+  try {
+    const ctx = chime.ctx || (chime.ctx = new (window.AudioContext || window.webkitAudioContext)());
+    const notes = good ? [523, 659, 784] : [300, 240];
+    notes.forEach((f, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = f; o.type = good ? 'triangle' : 'sine';
+      const at = ctx.currentTime + i * 0.11;
+      g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.18, at + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.25);
+      o.connect(g).connect(ctx.destination); o.start(at); o.stop(at + 0.3);
+    });
+  } catch { /* no sound */ }
+}
+/** Wire up the tap answers. onPick(correct) runs after each tap. */
+function bindChoices(q, st, redraw, onPick) {
+  $('#say').onclick = () => speak(q.say || q.q);
+  if (st.spoke !== st.key) { st.spoke = st.key; setTimeout(() => speak(q.say || q.q), 250); }
+  const pick = v => {
+    if (st.solved || st.final || st.tried.includes(v)) return;
+    const ok = v === String(q.answer);
+    if (ok) { st.solved = true; st.praise = (st.praise || 0) + 1; } else st.tried.push(v);
+    chime(ok);
+    onPick?.(ok);
+    redraw();
+    if (ok) speak(t().praise[st.praise % t().praise.length]);
+    else if (st.tried.length === 1) speak(q.steps?.[0] || '');
+  };
+  document.querySelectorAll('.choice').forEach(btn => btn.onclick = () => pick(btn.dataset.v));
+  return pick;
+}
 
 /* ---------- Notes ---------- */
 function notesView(id) {
   const sub = subtopic(id);
   if (!sub) return home();
+  if (isPre(sub)) return preView(sub, 'notes');
   if (S.view?.name !== 'notes' || S.view.id !== id) S.view = { name: 'notes', id, seed: hash(id), shown: 0 };
-  const v = S.view, tp = TOPICS.find(x => x.subtopics.includes(sub));
+  const v = S.view, tp = topicOf(sub);
   const q = make(sub, v.seed, S.L);
   const total = q.steps.length + 1;
   $('#app').innerHTML = `${header(crumbsFor(sub))}
     <main class="lesson" style="--c:${tp.color}">
-      <h1 class="sub-title"><span class="no">${sub.id}</span>${name(sub.title)}</h1>
+      <h1 class="sub-title"><span class="no">${label(sub)}</span>${name(sub.title)}</h1>
       <section class="notes"><h2>${t().keyIdeas}</h2><ul>${sub.notes[S.L].map(n => `<li>${n}</li>`).join('')}</ul></section>
       ${questionBlock(q, v.shown, t().example)}
       <div class="actions">
@@ -168,13 +244,14 @@ function notesView(id) {
 function practiceView(id) {
   const sub = subtopic(id);
   if (!sub) return home();
+  if (isPre(sub)) return preView(sub, 'practice');
   if (S.view?.name !== 'practice' || S.view.id !== id) S.view = { name: 'practice', id, seed: newSeed(), shown: 0, n: 1 };
-  const v = S.view, tp = TOPICS.find(x => x.subtopics.includes(sub));
+  const v = S.view, tp = topicOf(sub);
   const q = make(sub, v.seed, S.L);
   const total = q.steps.length + 1;
   $('#app').innerHTML = `${header(crumbsFor(sub))}
     <main class="practice" style="--c:${tp.color}">
-      <h1 class="sub-title"><span class="no">${sub.id}</span>${name(sub.title)}</h1>
+      <h1 class="sub-title"><span class="no">${label(sub)}</span>${name(sub.title)}</h1>
       ${questionBlock(q, v.shown, `${t().question} ${v.n}`)}
       <div class="actions">
         ${v.shown < total ? `<button class="btn big" id="step">${icon('next')}${t().nextStep}</button><button class="btn soft" id="all">${icon('eye')}${t().showAll}</button>` : ''}
@@ -185,6 +262,33 @@ function practiceView(id) {
     </main>`;
   bindHeader();
   bindSteps(total, () => practiceView(id), () => { v.seed = newSeed(); v.shown = 0; v.n++; });
+}
+
+/** Prasekolah notes (key ideas and a question to try) and practice (one tap question after another). */
+function preView(sub, kind) {
+  if (S.view?.name !== kind || S.view.id !== sub.id) S.view = { name: kind, id: sub.id, seed: kind === 'notes' ? hash(sub.id) : newSeed(), n: 1, st: { tried: [], key: 1 } };
+  const v = S.view, tp = topicOf(sub), q = make(sub, v.seed, S.L);
+  $('#app').innerHTML = `${header(crumbsFor(sub))}
+    <main class="${kind} pre" style="--c:${tp.color}">
+      <h1 class="sub-title"><span class="no">${label(sub)}</span>${name(sub.title)}</h1>
+      ${kind === 'notes' ? `<section class="notes"><h2>${t().keyIdeas}</h2><ul>${sub.notes[S.L].map(x => `<li>${x}</li>`).join('')}</ul></section>` : ''}
+      ${choiceBlock(q, v.st)}
+      <div class="actions">
+        <button class="btn ${v.st.solved ? 'big' : 'soft'}" id="new">${icon('dice')}${kind === 'notes' ? t().another : t().newQ}</button>
+        ${kind === 'notes' ? `<a class="btn" href="#/s/${sub.id}/practice">${icon('star')}${t().play}</a>` : `<a class="btn soft" href="#/s/${sub.id}/notes">${icon('book')}${t().notes}</a>`}
+      </div>
+      <p class="keys">${t().keysPre}</p>
+    </main>`;
+  bindHeader();
+  const redraw = () => preView(sub, kind);
+  const pick = bindChoices(q, v.st, redraw);
+  const fresh = () => { v.seed = newSeed(); v.n++; v.st = { tried: [], key: v.n, praise: v.st.praise }; redraw(); window.scrollTo(0, 0); };
+  $('#new').onclick = fresh;
+  keys = e => {
+    if (/^[1-4]$/.test(e.key) && q.choices[e.key - 1]) pick(String(q.choices[e.key - 1].value));
+    else if (/^n$/i.test(e.key) || (e.key === 'Enter' && v.st.solved)) fresh();
+    else if (e.key === ' ') { e.preventDefault(); speak(q.say || q.q); }
+  };
 }
 
 /** Buttons and keys for revealing steps one at a time. */
@@ -219,10 +323,11 @@ function quizView(id, restart = false) {
   const v = S.view;
   if (v.i >= v.list.length) return quizEnd(tp);
   const item = v.list[v.i], sub = subtopic(item.sub), q = make(sub, item.seed, S.L);
-  $('#app').innerHTML = `${header(`<a href="#/t/${tp.id}">${t().topic} ${tp.id}</a><span>›</span><span>${t().quiz}</span>`)}
+  if (isPre(tp)) return preQuiz(tp, v, sub, q);
+  $('#app').innerHTML = `${header(`<a href="#/t/${tp.id}">${t().topic} ${num(tp)}</a><span>›</span><span>${t().quiz}</span>`)}
     <main class="quiz" style="--c:${tp.color}">
       <div class="progress">${v.list.map((_, k) => `<i class="${k < v.i ? (v.marks[k] ? 'ok' : 'no') : k === v.i ? 'now' : ''}"></i>`).join('')}</div>
-      ${questionBlock(q, v.revealed ? q.steps.length + 1 : 0, `${t().question} ${v.i + 1} / ${v.list.length}, ${sub.id} ${name(sub.title)}`)}
+      ${questionBlock(q, v.revealed ? q.steps.length + 1 : 0, `${t().question} ${v.i + 1} / ${v.list.length}, ${label(sub)} ${name(sub.title)}`)}
       <div class="actions">
         ${v.revealed
     ? `<span class="mark-q">${t().markPrompt}</span><button class="btn good big" id="ok">${icon('check')}${t().correct}</button><button class="btn bad big" id="no">${icon('x')}${t().wrong}</button>`
@@ -246,6 +351,28 @@ function quizView(id, restart = false) {
     else if (v.revealed && /^[sw]$/i.test(e.key)) mark(false);
   };
 }
+function preQuiz(tp, v, sub, q) {
+  v.st = v.st && v.st.key === v.i + 1 ? v.st : { tried: [], key: v.i + 1 };
+  const answered = v.marks[v.i] != null;
+  $('#app').innerHTML = `${header(`<a href="#/t/${tp.id}">${t().topic} ${num(tp)}</a><span>›</span><span>${t().quiz}</span>`)}
+    <main class="quiz pre" style="--c:${tp.color}">
+      <div class="progress">${v.list.map((_, k) => `<i class="${k < v.i || (k === v.i && answered) ? (v.marks[k] ? 'ok' : 'no') : k === v.i ? 'now' : ''}"></i>`).join('')}</div>
+      ${choiceBlock(q, v.st)}
+      <div class="actions">${answered ? `<button class="btn big" id="next">${icon('next')}${v.i + 1 < v.list.length ? t().next : t().finish}</button>` : ''}</div>
+      <p class="keys">${t().keysPre}</p>
+    </main>`;
+  bindHeader();
+  const redraw = () => preQuiz(tp, v, sub, q);
+  // In a quiz the first tap is the answer: a wrong tap shows the right one straight away.
+  const pick = bindChoices(q, v.st, redraw, ok => { if (v.marks[v.i] == null) { v.marks[v.i] = ok; if (!ok) v.st.final = true; } });
+  const next = () => { v.i++; v.st = null; quizView(tp.id); window.scrollTo(0, 0); };
+  if (answered) $('#next').onclick = next;
+  keys = e => {
+    if (!answered && /^[1-4]$/.test(e.key) && q.choices[e.key - 1]) pick(String(q.choices[e.key - 1].value));
+    else if (answered && (e.key === 'Enter' || e.key === 'ArrowRight')) next();
+    else if (e.key === ' ') { e.preventDefault(); speak(q.say || q.q); }
+  };
+}
 let timer = 0;
 function quizEnd(tp) {
   clearInterval(timer);
@@ -253,16 +380,17 @@ function quizEnd(tp) {
   const v = S.view, score = v.marks.filter(Boolean).length;
   if (!v.saved) { v.saved = true; if (score > (best(tp.id) ?? -1)) store.set(`best${tp.id}`, score); }
   const msg = score >= 8 ? t().great : score >= 5 ? t().good : t().tryAgain;
-  $('#app').innerHTML = `${header(`<a href="#/t/${tp.id}">${t().topic} ${tp.id}</a><span>›</span><span>${t().quiz}</span>`)}
-    <main class="quiz end" style="--c:${tp.color}">
+  $('#app').innerHTML = `${header(`<a href="#/t/${tp.id}">${t().topic} ${num(tp)}</a><span>›</span><span>${t().quiz}</span>`)}
+    <main class="quiz end ${isPre(tp) ? 'pre' : ''}" style="--c:${tp.color}">
       <div class="score">
         <div class="mark" aria-label="${t().score} ${score} / ${v.list.length}"><b>${score}</b><span>/${v.list.length}</span></div>
         <p>${msg}</p>
       </div>
-      <h2>${t().answers}</h2>
+      <h2>${(isPre(tp) ? t().answersPre : t().answers)}</h2>
       <ol class="anslist">${v.list.map((it, k) => {
     const sub = subtopic(it.sub), q = make(sub, it.seed, S.L);
-    return `<li class="${v.marks[k] ? 'ok' : 'no'}"><span class="qn">${k + 1}.</span><span class="mk">${icon(v.marks[k] ? 'check' : 'x')}</span><span class="sid">${sub.id}</span><span class="a">${q.ans}</span></li>`;
+    const ans = isPre(sub) ? q.choices.find(c => String(c.value) === String(q.answer)).html : q.ans;
+    return `<li class="${v.marks[k] ? 'ok' : 'no'}"><span class="qn">${k + 1}.</span><span class="mk">${icon(v.marks[k] ? 'check' : 'x')}</span><span class="sid">${label(sub)}</span><span class="a">${ans}</span></li>`;
   }).join('')}</ol>
       <div class="actions"><button class="btn big" id="again">${icon('dice')}${t().again}</button><a class="btn soft" href="#/t/${tp.id}">${icon('back')}${t().back}</a></div>
     </main>`;

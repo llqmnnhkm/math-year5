@@ -1,7 +1,7 @@
 // Checks every subtopic: questions build in both languages, the same seed gives the same numbers,
 // nothing prints "undefined" or "NaN", and plain calculations are worked out again here to check the answer.
 import assert from 'node:assert/strict';
-import { TOPICS, make } from '../src/topics/index.js';
+import { TOPICS, PRE_TOPICS, make } from '../src/topics/index.js';
 import { words } from '../src/core.js';
 
 const text = h => h.replace(/<span class="fr"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '($1/$2)').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
@@ -64,6 +64,35 @@ for (const tp of TOPICS) {
     }
   }
 }
+// Prasekolah: every question has 2 to 4 different answers to tap, the right one exactly once,
+// in the same place in both languages, and the counting pictures show the number they ask about.
+let pre = 0;
+for (const tp of PRE_TOPICS) {
+  for (const sub of tp.subtopics) {
+    assert.ok(sub.notes.ms.length === sub.notes.en.length, `${sub.id} notes`);
+    for (let seed = 1; seed <= N; seed++) {
+      const ms = make(sub, seed, 'ms'), en = make(sub, seed, 'en');
+      for (const [L, q] of [['ms', ms], ['en', en]]) {
+        const all = [q.q, q.say, ...(q.steps || []), q.visual || '', ...q.choices.map(c => c.html)].join(' ');
+        assert.ok(!/undefined|NaN|\[object|Infinity/.test(all), `${sub.id} seed ${seed} ${L}: ${text(all).slice(0, 160)}`);
+        const vals = q.choices.map(c => String(c.value));
+        assert.ok(vals.length >= 2 && vals.length <= 4, `${sub.id} has 2 to 4 answers`);
+        assert.equal(new Set(vals).size, vals.length, `${sub.id} seed ${seed}: answers are all different ${vals}`);
+        assert.equal(vals.filter(v => v === String(q.answer)).length, 1, `${sub.id} seed ${seed} ${L}: the answer ${q.answer} is a choice ${vals}`);
+        assert.ok(q.say && !q.say.includes('<'), `${sub.id} has plain words to read aloud`);
+      }
+      const idx = q => q.choices.findIndex(c => String(c.value) === String(q.answer));
+      assert.equal(idx(ms), idx(en), `${sub.id} seed ${seed}: same answer place in both languages`);
+      // counting: the picture's label says how many things are drawn
+      const m = en.visual?.match(/aria-label="(\d+) [a-z]+"/);
+      if (m && /^How many .* are there\?$/.test(text(en.q))) { assert.equal(Number(m[1]), en.answer, `${sub.id}: counted picture`); pre++; }
+      if (/^\d+ \+ \d+ = \?$/.test(text(en.q))) { const [a, c] = text(en.q).match(/\d+/g).map(Number); assert.equal(a + c, en.answer); pre++; }
+      if (/^\d+ − \d+ = \?$/.test(text(en.q))) { const [a, c] = text(en.q).match(/\d+/g).map(Number); assert.equal(a - c, en.answer); assert.ok(a <= 18 && en.answer <= 9, 'KSPK: within 18, one digit answer'); pre++; }
+    }
+  }
+}
+console.log(`prasekolah tests passed (${PRE_TOPICS.reduce((a, t) => a + t.subtopics.length, 0)} subtopics, ${pre} answers worked out again)`);
+
 // Number words, spot checks
 assert.equal(words(604020, 'ms'), 'enam ratus empat ribu dua puluh');
 assert.equal(words(111111, 'ms'), 'seratus sebelas ribu seratus sebelas');

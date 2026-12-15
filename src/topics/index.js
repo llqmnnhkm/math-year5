@@ -7,12 +7,17 @@ import t6 from './t6.js';
 import t7 from './t7.js';
 import t8 from './t8.js';
 import { rng } from '../core.js';
+import { PRE_TOPICS } from '../pre/topics.js';
 
 /** The eight topics of KSSR Matematik Tahun 5, in syllabus order. */
 export const TOPICS = [t1, t2, t3, t4, t5, t6, t7, t8];
 
-export const topic = id => TOPICS.find(t => t.id === Number(id));
-export const subtopic = id => TOPICS.flatMap(t => t.subtopics).find(s => s.id === id);
+/** The Prasekolah (6 year old) topics, following KSPK Matematik Awal. */
+export { PRE_TOPICS };
+const ALL = [...TOPICS, ...PRE_TOPICS];
+export const topic = id => ALL.find(t => String(t.id) === String(id));
+export const subtopic = id => ALL.flatMap(t => t.subtopics).find(s => s.id === id);
+export const topicOf = sub => ALL.find(t => t.subtopics.includes(sub));
 
 /** Make the question for a subtopic and seed, in a language ('ms' or 'en'). Same seed, same numbers. */
 export function make(sub, seed, L) {

@@ -1,7 +1,7 @@
 // Offline support: the app keeps working in class even without internet.
-const VERSION = 'my5-v3';
+const VERSION = 'my5-v4';
 const FILES = ['./', 'index.html', 'styles.css', 'icon.svg', 'manifest.webmanifest', 'src/app.js', 'src/core.js', 'src/i18n.js',
-  'src/topics/index.js', 'src/topics/t1.js', 'src/topics/t2.js', 'src/topics/t3.js', 'src/topics/t4.js', 'src/topics/t5.js', 'src/topics/t6.js', 'src/topics/t7.js', 'src/topics/t8.js',
+  'src/topics/index.js', 'src/topics/t1.js', 'src/topics/t2.js', 'src/topics/t3.js', 'src/topics/t4.js', 'src/topics/t5.js', 'src/topics/t6.js', 'src/topics/t7.js', 'src/topics/t8.js', 'src/pre/art.js', 'src/pre/topics.js',
   'fonts/andika-latin-400-normal.woff2', 'fonts/andika-latin-400-italic.woff2', 'fonts/andika-latin-700-normal.woff2',
   'fonts/bricolage-grotesque-latin-700-normal.woff2', 'fonts/bricolage-grotesque-latin-800-normal.woff2'];
 // A new version waits until the teacher taps the update banner, so it never reloads in the middle of a lesson.

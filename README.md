@@ -24,6 +24,16 @@ Each subtopic has:
 
 Each topic has a **Kuiz / Quiz**: 10 questions from all its subtopics. The teacher reveals each answer and marks whether the class got it right; the score and an answer list come at the end.
 
+## Prasekolah (6 tahun) mode
+
+Switch at the top of the home page. Six topics follow KSPK Matematik Awal (5+): Pranombor, Konsep Nombor (1 to 20, sifar, puluh hingga 100), Operasi Nombor (tambah dan tolak dalam lingkungan 18), Nilai Wang, Masa dan Waktu, Bentuk dan Ruang.
+
+- Every question is a picture with 2 to 4 big answers to tap, for a tablet or the big screen.
+- The question is read aloud (speaker button or Space). Malay uses a Malay or Indonesian voice if the device has one.
+- A wrong tap shakes and shows a hint; a right tap turns green with a short sound.
+- The 10 question quiz marks itself: the first tap counts.
+- Keys for the teacher: 1 to 4 pick an answer, Space reads the question, N gives a new question, Enter goes on.
+
 ## For the teacher
 
 * **BM / EN** switches the language at any time. The question stays the same, only the words change.
