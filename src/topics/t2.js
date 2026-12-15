@@ -209,7 +209,7 @@ function problems(r, T) {
 
 export default {
   id: 2,
-  color: '#f4a261',
+  color: '#ef7d1a',
   title: { ms: 'Pecahan, Perpuluhan dan Peratus', en: 'Fractions, Decimals and Percentages' },
   subtopics: [
     {

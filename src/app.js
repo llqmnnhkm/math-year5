@@ -67,13 +67,19 @@ function home() {
   S.view = { name: 'home' };
   $('#app').innerHTML = `${header()}
     <main class="home">
-      <h1>${t().app}</h1>
-      <p class="lead">${t().sub}</p>
-      <div class="topics">${TOPICS.map(tp => `
-        <a class="topic-card" href="#/t/${tp.id}" style="--c:${tp.color}">
-          <span class="num">${t().topic} ${tp.id}</span>
-          <span class="tt">${name(tp.title)}</span>
-          <span class="meta">${t().subtopics(tp.subtopics.length)}${best(tp.id) != null ? ` · ${t().best}: ${best(tp.id)}/10` : ''}</span>
+      <div class="intro">
+        <h1>${t().app}</h1>
+        <p class="lead">${t().sub}</p>
+      </div>
+      <div class="shelf">${TOPICS.map(tp => `
+        <a class="book" href="#/t/${tp.id}" style="--c:${tp.color}">
+          <span class="spine" aria-hidden="true"></span>
+          <span class="label">
+            <span class="label-top"><span>${t().topic}</span><b>${tp.id}</b></span>
+            <span class="tt">${name(tp.title)}</span>
+            <span class="meta">${t().subtopics(tp.subtopics.length)}</span>
+            ${best(tp.id) != null ? `<span class="best">${t().best} ${best(tp.id)}/10</span>` : ''}
+          </span>
         </a>`).join('')}
       </div>
     </main>`;
@@ -88,15 +94,28 @@ function topicView(id) {
   S.view = { name: 'topic', id };
   $('#app').innerHTML = `${header(`<span>${t().topic} ${tp.id}</span>`)}
     <main class="topic" style="--c:${tp.color}">
-      <h1><span class="num">${t().topic} ${tp.id}</span>${name(tp.title)}</h1>
-      <ol class="subs">${tp.subtopics.map(s => `
+      <div class="cover">
+        <span class="spine" aria-hidden="true"></span>
+        <div class="label wide">
+          <span class="label-top"><span>${t().topic}</span><b>${tp.id}</b></span>
+          <h1>${name(tp.title)}</h1>
+        </div>
+      </div>
+      <ol class="lines">${tp.subtopics.map(s => `
         <li>
-          <span class="sid">${s.id}</span><span class="st">${name(s.title)}</span>
-          <a class="btn ghost" href="#/s/${s.id}/notes">${icon('book')}${t().notes}</a>
-          <a class="btn" href="#/s/${s.id}/practice">${icon('pencil')}${t().practice}</a>
+          <span class="no">${s.id}</span>
+          <span class="st">${name(s.title)}</span>
+          <span class="go">
+            <a class="btn soft" href="#/s/${s.id}/notes">${icon('book')}${t().notes}</a>
+            <a class="btn" href="#/s/${s.id}/practice">${icon('pencil')}${t().practice}</a>
+          </span>
         </li>`).join('')}
       </ol>
-      <a class="quiz-card" href="#/t/${tp.id}/quiz">${icon('trophy')}<span><b>${t().quizOf(tp.id)}</b><small>${t().quizInfo}${best(tp.id) != null ? ` · ${t().best}: ${best(tp.id)}/10` : ''}</small></span></a>
+      <a class="quiz-link" href="#/t/${tp.id}/quiz">
+        <span class="qi">${icon('trophy')}</span>
+        <span class="qt"><b>${t().quizOf(tp.id)}</b><small>${t().quizInfo}</small></span>
+        ${best(tp.id) != null ? `<span class="qb">${t().best}<b>${best(tp.id)}/10</b></span>` : ''}
+      </a>
     </main>`;
   bindHeader();
 }
@@ -105,16 +124,16 @@ function topicView(id) {
 function questionBlock(q, shown, label) {
   const steps = q.steps || [];
   const all = shown > steps.length;
-  return `<section class="qbox">
-      <div class="qlabel">${label}</div>
+  return `<section class="page">
+      <p class="qlabel">${label}</p>
       <div class="qtext">${q.q}</div>
       ${q.visual ? `<div class="visual">${q.visual}</div>` : ''}
-    </section>
-    ${shown > 0 ? `<section class="work">
-      <div class="qlabel">${t().working}</div>
-      <ol class="steps">${steps.slice(0, shown).map(s => `<li>${s}</li>`).join('')}</ol>
-      ${all ? `<div class="answer"><span>${t().answer}:</span> ${q.ans}</div>` : ''}
-    </section>` : `<p class="hint">${icon('pencil')} ${t().writeNow}</p>`}`;
+      ${shown > 0 ? `<div class="work">
+        <p class="qlabel">${t().working}</p>
+        <ol class="steps">${steps.slice(0, shown).map((s, i) => `<li${i === shown - 1 && !all ? ' class="new"' : ''}>${s}</li>`).join('')}</ol>
+        ${all ? `<p class="answer"><span class="al">${t().answer}</span><span class="av">${q.ans}</span></p>` : ''}
+      </div>` : `<p class="hint">${icon('pencil')}${t().writeNow}</p>`}
+    </section>`;
 }
 const crumbsFor = sub => {
   const tp = TOPICS.find(x => x.subtopics.includes(sub));
@@ -131,13 +150,12 @@ function notesView(id) {
   const total = q.steps.length + 1;
   $('#app').innerHTML = `${header(crumbsFor(sub))}
     <main class="lesson" style="--c:${tp.color}">
-      <h1><span class="num">${sub.id}</span>${name(sub.title)}</h1>
+      <h1 class="sub-title"><span class="no">${sub.id}</span>${name(sub.title)}</h1>
       <section class="notes"><h2>${t().keyIdeas}</h2><ul>${sub.notes[S.L].map(n => `<li>${n}</li>`).join('')}</ul></section>
-      <h2 class="ex">${t().example}</h2>
       ${questionBlock(q, v.shown, t().example)}
       <div class="actions">
-        ${v.shown < total ? `<button class="btn big" id="step">${icon('next')}${t().nextStep}</button><button class="btn ghost" id="all">${icon('eye')}${t().showAll}</button>` : ''}
-        <button class="btn ghost" id="new">${icon('dice')}${t().another}</button>
+        ${v.shown < total ? `<button class="btn big" id="step">${icon('next')}${t().nextStep}</button><button class="btn soft" id="all">${icon('eye')}${t().showAll}</button>` : ''}
+        <button class="btn soft" id="new">${icon('dice')}${t().another}</button>
         <a class="btn" href="#/s/${sub.id}/practice">${icon('pencil')}${t().practice}</a>
       </div>
       <p class="keys">${t().keys}</p>
@@ -156,12 +174,12 @@ function practiceView(id) {
   const total = q.steps.length + 1;
   $('#app').innerHTML = `${header(crumbsFor(sub))}
     <main class="practice" style="--c:${tp.color}">
-      <h1><span class="num">${sub.id}</span>${name(sub.title)}</h1>
+      <h1 class="sub-title"><span class="no">${sub.id}</span>${name(sub.title)}</h1>
       ${questionBlock(q, v.shown, `${t().question} ${v.n}`)}
       <div class="actions">
-        ${v.shown < total ? `<button class="btn big" id="step">${icon('next')}${t().nextStep}</button><button class="btn ghost" id="all">${icon('eye')}${t().showAll}</button>` : ''}
-        <button class="btn ${v.shown >= total ? 'big' : 'ghost'}" id="new">${icon('dice')}${t().newQ}</button>
-        <a class="btn ghost" href="#/s/${sub.id}/notes">${icon('book')}${t().notes}</a>
+        ${v.shown < total ? `<button class="btn big" id="step">${icon('next')}${t().nextStep}</button><button class="btn soft" id="all">${icon('eye')}${t().showAll}</button>` : ''}
+        <button class="btn ${v.shown >= total ? 'big' : 'soft'}" id="new">${icon('dice')}${t().newQ}</button>
+        <a class="btn soft" href="#/s/${sub.id}/notes">${icon('book')}${t().notes}</a>
       </div>
       <p class="keys">${t().keys}</p>
     </main>`;
@@ -204,7 +222,7 @@ function quizView(id, restart = false) {
   $('#app').innerHTML = `${header(`<a href="#/t/${tp.id}">${t().topic} ${tp.id}</a><span>›</span><span>${t().quiz}</span>`)}
     <main class="quiz" style="--c:${tp.color}">
       <div class="progress">${v.list.map((_, k) => `<i class="${k < v.i ? (v.marks[k] ? 'ok' : 'no') : k === v.i ? 'now' : ''}"></i>`).join('')}</div>
-      ${questionBlock(q, v.revealed ? q.steps.length + 1 : 0, `${t().question} ${v.i + 1} / ${v.list.length} · ${sub.id} ${name(sub.title)}`)}
+      ${questionBlock(q, v.revealed ? q.steps.length + 1 : 0, `${t().question} ${v.i + 1} / ${v.list.length}, ${sub.id} ${name(sub.title)}`)}
       <div class="actions">
         ${v.revealed
     ? `<span class="mark-q">${t().markPrompt}</span><button class="btn good big" id="ok">${icon('check')}${t().correct}</button><button class="btn bad big" id="no">${icon('x')}${t().wrong}</button>`
@@ -236,13 +254,16 @@ function quizEnd(tp) {
   const msg = score >= 8 ? t().great : score >= 5 ? t().good : t().tryAgain;
   $('#app').innerHTML = `${header(`<a href="#/t/${tp.id}">${t().topic} ${tp.id}</a><span>›</span><span>${t().quiz}</span>`)}
     <main class="quiz end" style="--c:${tp.color}">
-      <div class="score"><span>${t().score}</span><b>${score} / ${v.list.length}</b><p>${msg}</p></div>
+      <div class="score">
+        <div class="mark" aria-label="${t().score} ${score} / ${v.list.length}"><b>${score}</b><span>/${v.list.length}</span></div>
+        <p>${msg}</p>
+      </div>
       <h2>${t().answers}</h2>
       <ol class="anslist">${v.list.map((it, k) => {
     const sub = subtopic(it.sub), q = make(sub, it.seed, S.L);
     return `<li class="${v.marks[k] ? 'ok' : 'no'}"><span class="qn">${k + 1}.</span><span class="mk">${icon(v.marks[k] ? 'check' : 'x')}</span><span class="sid">${sub.id}</span><span class="a">${q.ans}</span></li>`;
   }).join('')}</ol>
-      <div class="actions"><button class="btn big" id="again">${icon('dice')}${t().again}</button><a class="btn ghost" href="#/t/${tp.id}">${icon('back')}${t().back}</a></div>
+      <div class="actions"><button class="btn big" id="again">${icon('dice')}${t().again}</button><a class="btn soft" href="#/t/${tp.id}">${icon('back')}${t().back}</a></div>
     </main>`;
   bindHeader();
   $('#again').onclick = () => quizView(tp.id, true);

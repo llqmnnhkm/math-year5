@@ -128,7 +128,7 @@ function problems(r, T) {
 
 export default {
   id: 5,
-  color: '#00a6c8',
+  color: '#0b8c9e',
   title: { ms: 'Ukuran dan Sukatan', en: 'Measurement' },
   subtopics: [
     {

@@ -63,9 +63,13 @@ function joinedFig(n1, n2, label, { markAngle = false } = {}) {
   if (markAngle) {
     // the angle at the shared corner a[1], from a[2] (first polygon) round to c[n2-1] (second polygon)
     extra += arc(a[1], a[2], c[n2 - 1], 22, '#e8384f', a[0]);
-    // put the x label inside the angle, opposite the outside gap
-    const g = Math.atan2(a[0][1] - a[1][1], a[0][0] - a[1][0]);
-    extra += t(a[1][0] + 38 * Math.cos(g), a[1][1] + 38 * Math.sin(g) + 6, 'x', { fill: '#e8384f', size: 18 });
+    // put the x just outside the middle of its arc, with a white outline so it reads over the lines
+    const TAU = 2 * Math.PI, ang = q => Math.atan2(q[1] - a[1][1], q[0] - a[1][0]);
+    const a1 = ang(a[2]), a2 = ang(c[n2 - 1]), av = ang(a[0]);
+    const d = (((a2 - a1) % TAU) + TAU) % TAU, dv = (((av - a1) % TAU) + TAU) % TAU;
+    // a third of the way round the arc: inside the first shape, clear of the shared edge
+    const mid = dv < d ? a1 + d / 3 : a1 - (TAU - d) / 3;
+    extra += `<text x="${(a[1][0] + 36 * Math.cos(mid)).toFixed(1)}" y="${(a[1][1] + 36 * Math.sin(mid) + 7).toFixed(1)}" text-anchor="middle" font-size="22" font-weight="800" fill="#e8384f" stroke="#fff" stroke-width="5" paint-order="stroke">x</text>`;
   }
   return svg(W, H, `<polygon points="${P(a)}" fill="${FILL}" stroke="${EDGE}" stroke-width="4" stroke-linejoin="round"/><polygon points="${P(c)}" fill="${FILL2}" stroke="${EDGE2}" stroke-width="4" stroke-linejoin="round"/>${extra}${label ? t(W / 2, H - 8, label, { size: 13 }) : ''}`, `${POLY[n1].en} and ${POLY[n2].en} joined along one side`);
 }
@@ -145,7 +149,7 @@ function perimeter(r, T) {
       ans: b(`${sides * s} cm`),
     };
   }
-  const W = r.int(8, 20), H = r.int(6, 16), cw = r.int(2, W - 3), ch = r.int(2, H - 3);
+  const W = r.int(8, 20), H = r.int(6, 16), cw = r.int(3, W - 4), ch = r.int(3, H - 3);
   return {
     q: T('Hitung perimeter rajah ini.', 'Work out the perimeter of this shape.'),
     visual: lShape(W, H, cw, ch),
@@ -157,11 +161,11 @@ function perimeter(r, T) {
 /* 6.4 Area */
 function triFig(base, h, off) {
   const k = Math.min(190 / base, 130 / h), x0 = 30, y0 = 16, B = base * k, Hh = h * k, apex = x0 + off * k;
-  return svg(B + 90, Hh + 52, `<polygon points="${P([[x0, y0 + Hh], [x0 + B, y0 + Hh], [apex, y0]])}" fill="${FILL2}" stroke="${EDGE2}" stroke-width="3.5" stroke-linejoin="round"/><line x1="${apex}" y1="${y0}" x2="${apex}" y2="${y0 + Hh}" stroke="${INK}" stroke-width="2" stroke-dasharray="5 4"/><rect x="${apex}" y="${y0 + Hh - 10}" width="10" height="10" fill="none" stroke="${INK}" stroke-width="1.5"/>${t(x0 + B / 2, y0 + Hh + 22, `${base} cm`)}${t(apex + 8, y0 + Hh / 2, `${h} cm`, { a: 'start' })}`, `Triangle with base ${base} cm and height ${h} cm`);
+  return svg(B + 90, Hh + 52, `<polygon points="${P([[x0, y0 + Hh], [x0 + B, y0 + Hh], [apex, y0]])}" fill="${FILL2}" stroke="${EDGE2}" stroke-width="3.5" stroke-linejoin="round"/><line x1="${apex}" y1="${y0}" x2="${apex}" y2="${y0 + Hh}" stroke="${INK}" stroke-width="2" stroke-dasharray="5 4"/><rect x="${apex}" y="${y0 + Hh - 10}" width="10" height="10" fill="none" stroke="${INK}" stroke-width="1.5"/>${t(x0 + B / 2, y0 + Hh + 22, `${base} cm`)}${off > base / 2 ? t(apex - 8, y0 + Hh * 0.7, `${h} cm`, { a: 'end' }) : t(apex + 8, y0 + Hh * 0.7, `${h} cm`, { a: 'start' })}`, `Triangle with base ${base} cm and height ${h} cm`);
 }
 function houseFig(w, h, th) {
   const k = Math.min(180 / w, 150 / (h + th)), x0 = 30, W = w * k, H = h * k, Th = th * k, y0 = 16 + Th;
-  return svg(W + 120, H + Th + 50, `<rect x="${x0}" y="${y0}" width="${W}" height="${H}" fill="${FILL}" stroke="${EDGE}" stroke-width="3.5"/><polygon points="${P([[x0, y0], [x0 + W / 2, y0 - Th], [x0 + W, y0]])}" fill="${FILL2}" stroke="${EDGE2}" stroke-width="3.5"/><line x1="${x0 + W / 2}" y1="${y0 - Th}" x2="${x0 + W / 2}" y2="${y0}" stroke="${INK}" stroke-width="2" stroke-dasharray="5 4"/>${t(x0 + W / 2, y0 + H + 22, `${w} cm`)}${t(x0 + W + 8, y0 + H / 2 + 5, `${h} cm`, { a: 'start' })}${t(x0 + W / 2 + 8, y0 - Th / 2 + 5, `${th} cm`, { a: 'start' })}`, `A rectangle ${w} cm by ${h} cm with a triangle of height ${th} cm on top`);
+  return svg(W + 120, H + Th + 50, `<rect x="${x0}" y="${y0}" width="${W}" height="${H}" fill="${FILL}" stroke="${EDGE}" stroke-width="3.5"/><polygon points="${P([[x0, y0], [x0 + W / 2, y0 - Th], [x0 + W, y0]])}" fill="${FILL2}" stroke="${EDGE2}" stroke-width="3.5"/><line x1="${x0 + W / 2}" y1="${y0 - Th}" x2="${x0 + W / 2}" y2="${y0}" stroke="${INK}" stroke-width="2" stroke-dasharray="5 4"/>${t(x0 + W / 2, y0 + H + 22, `${w} cm`)}${t(x0 + W + 8, y0 + H / 2 + 5, `${h} cm`, { a: 'start' })}<line x1="${x0 + W / 2}" y1="${y0 - Th}" x2="${x0 + W + 6}" y2="${y0 - Th}" stroke="#8a94a6" stroke-width="1.5" stroke-dasharray="3 3"/><line x1="${x0 + W + 2}" y1="${y0 - Th}" x2="${x0 + W + 2}" y2="${y0}" stroke="${INK}" stroke-width="2"/>${t(x0 + W + 10, y0 - Th / 2 + 5, `${th} cm`, { a: 'start' })}`, `A rectangle ${w} cm by ${h} cm with a triangle of height ${th} cm on top`);
 }
 function area(r, T) {
   const kind = r.pick(['tri', 'house', 'L']);
@@ -183,7 +187,7 @@ function area(r, T) {
       ans: b(`${w * h + (w * th) / 2} cm²`),
     };
   }
-  const W = r.int(8, 18), H = r.int(6, 14), cw = r.int(2, W - 3), ch = r.int(2, H - 3);
+  const W = r.int(8, 18), H = r.int(6, 14), cw = r.int(3, W - 4), ch = r.int(3, H - 3);
   return {
     q: T('Hitung luas rajah ini.', 'Work out the area of this shape.'),
     visual: lShape(W, H, cw, ch),
@@ -236,7 +240,7 @@ function volume(r, T) {
 
 export default {
   id: 6,
-  color: '#e8590c',
+  color: '#d33b3b',
   title: { ms: 'Ruang', en: 'Space' },
   subtopics: [
     {

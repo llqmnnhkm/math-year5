@@ -158,7 +158,7 @@ function problems(r, T) {
 
 export default {
   id: 3,
-  color: '#2fb36d',
+  color: '#1b9a5c',
   title: { ms: 'Wang', en: 'Money' },
   subtopics: [
     {

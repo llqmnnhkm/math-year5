@@ -116,7 +116,7 @@ function proportion(r, T) {
 
 export default {
   id: 7,
-  color: '#e05aa0',
+  color: '#cf4488',
   title: { ms: 'Koordinat, Nisbah dan Kadaran', en: 'Coordinates, Ratio and Proportion' },
   subtopics: [
     {

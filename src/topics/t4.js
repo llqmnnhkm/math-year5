@@ -164,7 +164,7 @@ function problems(r, T) {
 
 export default {
   id: 4,
-  color: '#9b5de5',
+  color: '#7547d6',
   title: { ms: 'Masa dan Waktu', en: 'Time' },
   subtopics: [
     {

@@ -352,7 +352,7 @@ function problems(r, T) {
 
 export default {
   id: 1,
-  color: '#5b6cf9',
+  color: '#2f5dd9',
   title: { ms: 'Nombor Bulat dan Operasi', en: 'Whole Numbers and Operations' },
   subtopics: [
     {

@@ -148,7 +148,7 @@ function problems(r, T) {
 
 export default {
   id: 8,
-  color: '#3a86ff',
+  color: '#c08f00',
   title: { ms: 'Pengurusan Data', en: 'Data Handling' },
   subtopics: [
     {
